@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GeoGrid Live Dispatch 🌍</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <style>
+        body { margin: 0; padding: 0; background: #222; }
+        #map { height: 100vh; width: 100%; }
+        .info-box {
+            position: absolute; top: 10px; right: 10px; z-index: 1000;
+            background: white; padding: 15px; border-radius: 8px;
+            font-family: sans-serif; box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="info-box">
+        <h3>GeoGrid Dispatch</h3>
+        <div>Drivers Online: <span id="count">0</span></div>
+        <div style="font-size: 12px; color: #666;">Updates every 1s</div>
+    </div>
+    
+    <div id="map"></div>
+
+    <script>
+// 1. Initialize Map
+    const map = L.map('map').setView([37.7749, -122.4194], 13);
+    
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        maxZoom: 19
+    }).addTo(map);
+
+    const markers = {};
+
+    // 2. Initial Load (Get the current state of everyone)
+    async function initialLoad() {
+        try {
+            const response = await fetch('http://localhost:8000/map-data');
+            const data = await response.json();
+            
+            document.getElementById('count').innerText = data.features.length;
+
+            data.features.forEach(driver => {
+                updateMarker(
+                    driver.properties.driver_id, 
+                    driver.geometry.coordinates[1], // Lat 
+                    driver.geometry.coordinates[0]  // Lng
+                );
+            });
+        } catch (error) {
+            console.error("Error loading map:", error);
+        }
+    }
+
+    // 3. Helper to Create/Move Markers
+    function updateMarker(id, lat, lng) {
+        if (markers[id]) {
+            markers[id].setLatLng([lat, lng]);
+        } else {
+            markers[id] = L.circleMarker([lat, lng], {
+                radius: 5,
+                fillColor: "#00ffcc",
+                color: "#000",
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(map);
+        }
+    }
+
+    // 4. WebSocket Connection ( The Real-Time Magic )
+    const ws = new WebSocket("ws://localhost:8000/ws");
+
+    ws.onmessage = function(event) {
+        // This fires EVERY time a driver moves
+        const update = JSON.parse(event.data);
+        
+        // update looks like: { "id": 123, "lat": 37.77, "lng": -122.41 }
+        updateMarker(update.id, update.lat, update.lng);
+    };
+
+    initialLoad();
+    </script>
+</body>
+</html>
