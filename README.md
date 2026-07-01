@@ -6,10 +6,10 @@ GeoGrid is a high-performance, real-time fleet location tracking and dispatch vi
 
 ```mermaid
 graph TD
-    A[Traffic Simulator] -->|HTTP POST| B(FastAPI Server)
-    B -->|geoadd| C[(Redis)]
-    C -->|async sync| D[(PostgreSQL/PostGIS)]
-    B -->|WebSocket| E[Web Client (Leaflet.js)]
+    A[Traffic Simulator] -->|HTTP POST| B("FastAPI Server")
+    B -->|geoadd| C[("Redis")]
+    C -->|async sync| D[("PostgreSQL/PostGIS")]
+    B -->|WebSocket| E["Web Client (Leaflet.js)"]
 ```
 
 - **FastAPI:** Handles HTTP endpoints for data ingestion and WebSocket connections for real-time streaming.
